@@ -3,76 +3,88 @@ package hu.dpal.phonegap.plugins;
 import java.util.Stack;
 
 import org.apache.cordova.CallbackContext;
-import org.apache.cordova.CordovaInterface;
 import org.apache.cordova.CordovaPlugin;
 import org.json.JSONArray;
 import org.json.JSONException;
 
+import android.app.Activity;
 import android.app.ProgressDialog;
 import android.content.DialogInterface;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.text.TextUtils;
 import android.widget.ProgressBar;
 
 public class SpinnerDialog extends CordovaPlugin {
 
-	public Stack<ProgressDialog> spinnerDialogStack = new Stack<ProgressDialog>();
+	private final Stack<ProgressDialog> spinners = new Stack<ProgressDialog>();
 
-	public SpinnerDialog() {
-	}
-
+	@Override
 	public boolean execute(String action, JSONArray args, final CallbackContext callbackContext) throws JSONException {
 		if (action.equals("show")) {
-
-			final String title = "null".equals(args.getString(0)) ? null : args.getString(0);
-			final String message = "null".equals(args.getString(1)) ? null : args.getString(1);
+			final String title = args.isNull(0) ? null : args.getString(0);
+			final String message = args.isNull(1) ? null : args.getString(1);
 			final boolean isFixed = args.getBoolean(2);
-                
-			final CordovaInterface cordova = this.cordova;
-			Runnable runnable = new Runnable() {
+
+			cordova.getActivity().runOnUiThread(new Runnable() {
+				@Override
 				public void run() {
-					
-					DialogInterface.OnCancelListener onCancelListener = new DialogInterface.OnCancelListener() {
-						public void onCancel(DialogInterface dialog) {
-							if (!isFixed) {
-								while (!SpinnerDialog.this.spinnerDialogStack.empty()) {
-									SpinnerDialog.this.spinnerDialogStack.pop().dismiss();
-									callbackContext.success();
-								}
-							}
-						}
-					};
-					
-					ProgressDialog dialog;
-					if (isFixed) {
-						dialog = CallbackProgressDialog.show(cordova.getActivity(), title, message, true, false, null, callbackContext);
-					} else {
-						dialog = ProgressDialog.show(cordova.getActivity(), title, message, true, true, onCancelListener);
-					}
-					
-					if (title == null && message == null) {
-						dialog.setContentView(new ProgressBar(cordova.getActivity()));
-					}
-					
-					SpinnerDialog.this.spinnerDialogStack.push(dialog);
-
+					show(title, message, isFixed, callbackContext);
 				}
-			};
-			this.cordova.getActivity().runOnUiThread(runnable);
-
-		} else if (action.equals("hide")) {
-
-			Runnable runnable = new Runnable() {
-				public void run() {
-
-					if (!SpinnerDialog.this.spinnerDialogStack.empty()) {
-						SpinnerDialog.this.spinnerDialogStack.pop().dismiss();
-					}
-
-				}
-			};
-			this.cordova.getActivity().runOnUiThread(runnable);
-
+			});
+			return true;
 		}
-		return true;
+
+		if (action.equals("hide")) {
+			cordova.getActivity().runOnUiThread(new Runnable() {
+				@Override
+				public void run() {
+					if (!spinners.empty()) {
+						spinners.pop().dismiss();
+					}
+					callbackContext.success();
+				}
+			});
+			return true;
+		}
+
+		return false;
+	}
+
+	private void show(String title, String message, boolean isFixed, CallbackContext callbackContext) {
+		Activity activity = cordova.getActivity();
+		if (activity.isFinishing() || activity.isDestroyed()) {
+			return;
+		}
+
+		ProgressDialog spinner = isFixed ? new CallbackProgressDialog(activity, callbackContext) : new ProgressDialog(activity);
+		spinner.setTitle(title);
+		spinner.setMessage(message);
+		spinner.setOnCancelListener(new DialogInterface.OnCancelListener() {
+			@Override
+			public void onCancel(DialogInterface dialog) {
+				dismissAll();
+			}
+		});
+
+		spinner.show();
+		if (TextUtils.isEmpty(title) && TextUtils.isEmpty(message)) {
+			spinner.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+			spinner.setContentView(new ProgressBar(activity));
+		}
+		spinners.push(spinner);
+	}
+
+	private void dismissAll() {
+		while (!spinners.empty()) {
+			spinners.pop().dismiss();
+		}
+	}
+
+	@Override
+	public void onDestroy() {
+		dismissAll();
+		super.onDestroy();
 	}
 
 }

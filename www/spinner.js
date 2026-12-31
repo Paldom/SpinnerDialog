@@ -3,22 +3,23 @@ var exec = require('cordova/exec');
 module.exports = {
 
     show: function (title, message, cancelCallback, iosOptions) {
-        if (cancelCallback == true && typeof cancelCallback !== "function") {
-            cancelCallback = function () { };
+        var options = iosOptions || {};
+        function option(name, defaultValue) {
+            return options[name] == null ? defaultValue : options[name];
         }
-        var isPlatformIos = (navigator.userAgent.match(/iPad/i)) == "iPad" || (navigator.userAgent.match(/iPhone/i)) == "iPhone" ? true : false;
-        var params = [title, message, !!cancelCallback];
-        if (isPlatformIos) {
-            if (typeof iosOptions != "object") {
-                iosOptions = { overlayOpacity: 0.35, textColorRed: 1, textColorGreen: 1, textColorBlue: 1 }
-            }
-            params = params.concat([(iosOptions.overlayOpacity || 0.35), (iosOptions.textColorRed || 1), (iosOptions.textColorGreen || 1), (iosOptions.textColorBlue || 1)])
-        }
-        cordova.exec(cancelCallback, null, 'SpinnerDialog', 'show', params);
-
+        exec(typeof cancelCallback === 'function' ? cancelCallback : null, null, 'SpinnerDialog', 'show', [
+            title,
+            message,
+            !!cancelCallback,
+            option('overlayOpacity', 0.35),
+            option('textColorRed', 1),
+            option('textColorGreen', 1),
+            option('textColorBlue', 1)
+        ]);
     },
+
     hide: function (success, fail) {
-        cordova.exec(success, fail, 'SpinnerDialog', 'hide', ["", ""]);
+        exec(success, fail, 'SpinnerDialog', 'hide', []);
     }
 
 };

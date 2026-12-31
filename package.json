@@ -1,14 +1,21 @@
 {
   "name": "cordova-plugin-spinner-dialog",
-  "version": "1.3.1",
-  "description": "PhoneGap / Cordova waiting dialog (progress indicator) plugin with spinner for Android, iOS and Windows Phone 8. Maintained from original Paldom/SpinnerDialog repository.",
+  "version": "1.4.0",
+  "description": "Cordova waiting dialog (progress indicator) plugin with spinner for Android and iOS.",
   "cordova": {
     "id": "cordova-plugin-spinner-dialog",
     "platforms": [
       "android",
-      "ios",
-      "wp8"
+      "ios"
     ]
+  },
+  "files": [
+    "src",
+    "www",
+    "plugin.xml"
+  ],
+  "scripts": {
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
@@ -18,17 +25,13 @@
     "phonegap",
     "android",
     "ios",
-    "wp8",
-    "windows",
-    "phone",
     "spinner",
     "dialog",
     "progress",
     "indicator",
     "ecosystem:cordova",
     "cordova-android",
-    "cordova-ios",
-    "cordova-wp8"
+    "cordova-ios"
   ],
   "author": "Domonkos Pal <public@dpal.hu> (https://github.com/Paldom)",
   "license": "MIT",

@@ -7,37 +7,21 @@ import android.app.ProgressDialog;
 import android.content.Context;
 import android.view.MotionEvent;
 
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
+/** A spinner that stays open, and reports each tap and each Back press. */
+class CallbackProgressDialog extends ProgressDialog {
 
-public class CallbackProgressDialog extends ProgressDialog {
+	private final CallbackContext callbackContext;
 
-	public static CallbackContext callbackContext;
-
-	public CallbackProgressDialog(Context context) {
+	CallbackProgressDialog(Context context, CallbackContext callbackContext) {
 		super(context);
-	}
-
-	public static CallbackProgressDialog show(Context context,
-			CharSequence title, CharSequence message, boolean indeterminate,
-			boolean cancelable, OnCancelListener cancelListener,
-			CallbackContext callbackContext) {
-		CallbackProgressDialog.callbackContext = callbackContext;
-		CallbackProgressDialog dialog = new CallbackProgressDialog(context);
-		dialog.setTitle(title);
-		dialog.setMessage(message);
-		dialog.setIndeterminate(indeterminate);
-		dialog.setCancelable(cancelable);
-		dialog.setOnCancelListener(cancelListener);
-		dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-		dialog.show();
-		return dialog;
+		this.callbackContext = callbackContext;
+		setCancelable(false);
 	}
 
 	private void sendCallback() {
-		PluginResult pluginResult = new PluginResult(PluginResult.Status.OK);
-		pluginResult.setKeepCallback(true);
-		callbackContext.sendPluginResult(pluginResult);
+		PluginResult result = new PluginResult(PluginResult.Status.OK);
+		result.setKeepCallback(true);
+		callbackContext.sendPluginResult(result);
 	}
 
 	@Override
@@ -52,6 +36,13 @@ public class CallbackProgressDialog extends ProgressDialog {
 			return true;
 		}
 		return false;
+	}
+
+	@Override
+	protected void onStop() {
+		super.onStop();
+		// Makes the web view forget the callback without calling it.
+		callbackContext.sendPluginResult(new PluginResult(PluginResult.Status.NO_RESULT));
 	}
 
 }
