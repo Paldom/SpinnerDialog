@@ -1,83 +1,70 @@
-SpinnerDialog
-=============
+# SpinnerDialog
 
-PhoneGap waiting dialog / progress dialog plugin with spinner for Android, iOS and Windows Phone 8.
+Cordova plugin that shows a native waiting spinner over your app, with or without a message. For Android and iOS.
 
-## Installation
+```sh
+cordova plugin add cordova-plugin-spinner-dialog
+```
 
-Latest stable release: ```phonegap local plugin add cordova-plugin-spinner-dialog```  
-or ```cordova plugin add cordova-plugin-spinner-dialog```
+Tested with cordova-android 15.1 and cordova-ios 8.2.
 
-Current state from git: ```phonegap local plugin add https://github.com/Paldom/SpinnerDialog.git```  
-or ```cordova plugin add https://github.com/Paldom/SpinnerDialog.git```
-
-## Installation - PhoneGap Build 
-
-Add following to config.xml: ```<gap:plugin name="cordova-plugin-spinnerdialog" source="npm" />```
-
-For older versions, use the following: ```<gap:plugin name="hu.dpal.phonegap.plugins.spinnerdialog" />```
-or ```<gap:plugin name="hu.dpal.phonegap.plugins.spinnerdialog" source="plugins.cordova.io" />```
-
-## Methods
-
-- `window.plugins.spinnerDialog.show`
-- `window.plugins.spinnerDialog.hide`
-
-## window.plugins.spinnerDialog.show
-
-
-    window.plugins.spinnerDialog.show([title], [message], [cancelCallback])
-
-- __title__: Spinner title (Android only). Optional. _(String)_
-- __message__: Spinner message. Optional. _(String)_
-- __cancelCallback__: Callback to invoke when spinner cancel event fired (tap or Android hardware back button event). If set, spinner dialog will be fixed, you should explicitly call `window.plugins.spinnerDialog.hide`. Due to legacy reasons you can provide boolean value (true/false) to set spinner not cancelable. Optional, defaults to `false`. _(Function/Boolean)_
-
-
-## Supported Platforms
-
-- Android
-- iOS
-- Windows Phone 8
+> [!NOTE]
+> This plugin is finished. 1.4.0 makes it work on current Cordova versions, and no new features will follow. For Windows, look at the fork [cordova-plugin-native-spinner](https://github.com/greybax/cordova-plugin-native-spinner).
 
 ## Usage
 
-    // Show spinner dialog
-    window.plugins.spinnerDialog.show();
-    
-    // Show spinner dialog with message 
-    // Note: spinner dialog is cancelable by default
-    window.plugins.spinnerDialog.show(null, "message");
-    
-    // Set spinner dialog fixed
-    window.plugins.spinnerDialog.show(null, null, true);
-    
-    // Set spinner dialog fixed with callback
-    // Note: callback fires on tap events and Android hardware back button click event
-    window.plugins.spinnerDialog.show(null, null, function () {console.log("callback");});
-    
-    // Show spinner dialog with title and message (Android only)
-    window.plugins.spinnerDialog.show("title","message");
-    
-    // Set spinner dialog fixed (cannot be canceled with screen touch or Android hardware button)
-    window.plugins.spinnerDialog.show("title","message", true);
-    
-    // Overlay opacity and text color options (IOS only)
-    window.plugins.spinnerDialog.show(null,"Message",true, {overlayOpacity: 0.35,  textColorRed: 1, textColorGreen: 1, textColorBlue: 1}); 
-    
-    // Change only overlay opacity (IOS only)
-    window.plugins.spinnerDialog.show(null,"Message",true,{overlayOpacity:0.70});
-    
-    // Change only text color (IOS only)
-    window.plugins.spinnerDialog.show(null,"message",true, { textColorRed: 0.1, textColorGreen: 0.1, textColorBlue: 1});
-    
-    
-    // Hide spinner dialog
-    window.plugins.spinnerDialog.hide();
-            
- 
-  
-Note: on Android platform, multiple show calls builds up a stack (LIFO) which means hide will dismiss the last spinner added with show call.
+Call it after `deviceready`. Before that, nothing happens.
+
+```js
+document.addEventListener('deviceready', async function () {
+    const spinner = window.plugins.spinnerDialog;
+    spinner.show(null, 'Loading…', true);
+    try {
+        await loadData();
+    } finally {
+        spinner.hide();
+    }
+});
+```
+
+### `show(title, message, cancelCallback, iosOptions)`
+
+All parameters are optional.
+
+| Parameter | Description |
+| --- | --- |
+| `title` | Title, on Android only. iOS shows it when there is no message. |
+| `message` | Text next to the spinner on Android, below it on iOS. |
+| `cancelCallback` | Without it, a tap or the Back button on Android closes the spinner. With `true`, the spinner stays until you call `hide`. With a function, it also stays, and the function runs on each tap and each press of Back. |
+| `iosOptions` | Colors on iOS, each value from 0 to 1. |
+
+These are the defaults for `iosOptions`:
+
+```js
+{ overlayOpacity: 0.35, textColorRed: 1, textColorGreen: 1, textColorBlue: 1 }
+```
+
+The wheel is always white, so keep some opacity on a light page.
+
+### `hide(success, fail)`
+
+Closes the spinner and calls `success`.
+
+On Android, each `show` opens another spinner, and each `hide` closes the newest one. So two calls of `show` need two calls of `hide`. On iOS there is one spinner, and a second `show` replaces its text and colors.
+
+On iOS the spinner covers the Cordova view. It does not cover other native screens, such as InAppBrowser.
+
+## Changes in 1.4.0
+
+- iOS: the spinner is visible again on cordova-ios 8, and stays in the middle when the device rotates.
+- iOS: `iosOptions` works from npm too, on iPads as well, and accepts `0`.
+- Android: a spinner without text no longer has a box around it.
+- Android: closing the app while the spinner is open no longer leaks its window.
+- `hide` calls its `success` callback.
+- Windows Phone 8 is no longer supported.
+
+Thanks to the authors of the forks whose fixes showed the way, above all [Emadello](https://github.com/Emadello/SpinnerDialog) and [greybax](https://github.com/greybax/cordova-plugin-native-spinner).
 
 ## License
 
-MIT License
+MIT
