@@ -12,6 +12,7 @@ import android.app.ProgressDialog;
 import android.content.DialogInterface;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.text.TextUtils;
 import android.widget.ProgressBar;
 
 public class SpinnerDialog extends CordovaPlugin {
@@ -59,7 +60,6 @@ public class SpinnerDialog extends CordovaPlugin {
 		ProgressDialog spinner = isFixed ? new CallbackProgressDialog(activity, callbackContext) : new ProgressDialog(activity);
 		spinner.setTitle(title);
 		spinner.setMessage(message);
-		spinner.setIndeterminate(true);
 		spinner.setOnCancelListener(new DialogInterface.OnCancelListener() {
 			@Override
 			public void onCancel(DialogInterface dialog) {
@@ -67,12 +67,9 @@ public class SpinnerDialog extends CordovaPlugin {
 			}
 		});
 
-		boolean hasText = title != null || message != null;
-		if (!hasText) {
-			spinner.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-		}
 		spinner.show();
-		if (!hasText) {
+		if (TextUtils.isEmpty(title) && TextUtils.isEmpty(message)) {
+			spinner.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
 			spinner.setContentView(new ProgressBar(activity));
 		}
 		spinners.push(spinner);
