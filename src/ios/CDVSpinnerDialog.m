@@ -1,116 +1,77 @@
-//
-//  CDVSpinnerDialog.m
-//
-//  Created by Domonkos Pál on 2014.01.27..
-//
-//
-
 #import "CDVSpinnerDialog.h"
 
-@interface CDVSpinnerDialog () {
-    UIActivityIndicatorView *indicator;
+@implementation CDVSpinnerDialog {
+    UIView *overlay;
     NSString *callbackId;
-    NSString *title;
-    NSString *message;
-    NSNumber *isFixed;
-    NSString *alpha;
-    NSString *red;
-    NSString *green;
-    NSString *blue;
+    BOOL isFixed;
 }
 
-@property (nonatomic, retain) UIActivityIndicatorView *indicator;
-@property (nonatomic, retain) UIView *overlay;
-@property (nonatomic, retain) UILabel *messageView;
-
-
-@end
-
-@implementation CDVSpinnerDialog
-
-@synthesize indicator = _indicator;
-@synthesize overlay = _overlay;
-@synthesize messageView = _messageView;
-
--(CGRect)rectForView {
-    if ((NSFoundationVersionNumber <= 1047.25 /* 7.1 */) && UIInterfaceOrientationIsLandscape([UIApplication sharedApplication].statusBarOrientation)) {
-        return CGRectMake( 0.0f, 0.0f, [[UIScreen mainScreen]bounds].size.height, [UIScreen mainScreen].bounds.size.width);
-    }
-    return CGRectMake( 0.0f, 0.0f, [[UIScreen mainScreen]bounds].size.width, [UIScreen mainScreen].bounds.size.height);
-}
-
-- (void)handleTapGesture:(UITapGestureRecognizer *)gesture
+- (void)show:(CDVInvokedUrlCommand *)command
 {
-    CDVPluginResult *result = [CDVPluginResult resultWithStatus:CDVCommandStatus_OK];
-    [result setKeepCallbackAsBool:true];
-    if (!isFixed.boolValue) {
-        [result setKeepCallbackAsBool:false];
-        [self hide];
+    [self removeOverlay];
+    callbackId = command.callbackId;
+    isFixed = [[command argumentAtIndex:2] boolValue];
+
+    UIView *parent = self.viewController.view;
+    overlay = [[UIView alloc] initWithFrame:parent.bounds];
+    overlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    overlay.backgroundColor = [UIColor colorWithWhite:0 alpha:[[command argumentAtIndex:3] floatValue]];
+    overlay.accessibilityViewIsModal = YES;
+    [overlay addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(overlayTapped)]];
+
+    UIActivityIndicatorView *wheel = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
+    wheel.color = [UIColor whiteColor];
+    wheel.translatesAutoresizingMaskIntoConstraints = NO;
+    [wheel startAnimating];
+    [overlay addSubview:wheel];
+
+    UILabel *label = [[UILabel alloc] init];
+    label.text = [command argumentAtIndex:1] ?: [command argumentAtIndex:0];
+    label.textColor = [UIColor colorWithRed:[[command argumentAtIndex:4] floatValue]
+                                      green:[[command argumentAtIndex:5] floatValue]
+                                       blue:[[command argumentAtIndex:6] floatValue]
+                                      alpha:0.85];
+    label.textAlignment = NSTextAlignmentCenter;
+    label.numberOfLines = 0;
+    label.translatesAutoresizingMaskIntoConstraints = NO;
+    [overlay addSubview:label];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [wheel.centerXAnchor constraintEqualToAnchor:overlay.centerXAnchor],
+        [wheel.centerYAnchor constraintEqualToAnchor:overlay.centerYAnchor],
+        [label.topAnchor constraintEqualToAnchor:wheel.bottomAnchor constant:12],
+        [label.centerXAnchor constraintEqualToAnchor:overlay.centerXAnchor],
+        [label.widthAnchor constraintLessThanOrEqualToAnchor:overlay.widthAnchor constant:-40]
+    ]];
+    [parent addSubview:overlay];
+}
+
+- (void)hide:(CDVInvokedUrlCommand *)command
+{
+    [self removeOverlay];
+    [self.commandDelegate sendPluginResult:[CDVPluginResult resultWithStatus:CDVCommandStatus_OK] callbackId:command.callbackId];
+}
+
+- (void)overlayTapped
+{
+    if (!isFixed) {
+        [self removeOverlay];
+        return;
     }
+    CDVPluginResult *result = [CDVPluginResult resultWithStatus:CDVCommandStatus_OK];
+    [result setKeepCallbackAsBool:YES];
     [self.commandDelegate sendPluginResult:result callbackId:callbackId];
 }
 
-- (UIView *)overlay {
-    if (!_overlay) {
-        _overlay = [[UIView alloc] initWithFrame:self.rectForView];
-        _overlay.backgroundColor = [UIColor colorWithRed:0 green:0 blue:0 alpha:[alpha floatValue]];
-        _indicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleWhiteLarge];
-        _indicator.center = _overlay.center;
-        [_indicator startAnimating];
-        [_overlay addSubview:_indicator];
-
-        _messageView = [[UILabel alloc] initWithFrame: self.rectForView];
-        [_messageView setText: message == nil ? title : message];
-        [_messageView setTextColor: [UIColor colorWithRed:[red floatValue] green:[green floatValue] blue:[blue floatValue] alpha:0.85]];
-        [_messageView setBackgroundColor: [UIColor colorWithRed:0 green:0 blue:0 alpha:0]];
-        [_messageView setTextAlignment: NSTextAlignmentCenter];
-         _messageView.center = (CGPoint){_overlay.center.x, _overlay.center.y + 40};
-        [_overlay addSubview:_messageView];
-
-        UITapGestureRecognizer *tapRecognizer = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(handleTapGesture:)];
-        [_overlay addGestureRecognizer: tapRecognizer];
+- (void)removeOverlay
+{
+    if (!overlay) {
+        return;
     }
-    return _overlay;
+    [overlay removeFromSuperview];
+    overlay = nil;
+    // Makes the web view forget the callback without calling it.
+    [self.commandDelegate sendPluginResult:[CDVPluginResult resultWithStatus:CDVCommandStatus_NO_RESULT] callbackId:callbackId];
 }
-
-
-- (void) show:(CDVInvokedUrlCommand*)command {
-
-    callbackId = command.callbackId;
-
-    title = [command argumentAtIndex:0];
-    message = [command argumentAtIndex:1];
-    isFixed = [command argumentAtIndex:2];
-    alpha = [command argumentAtIndex:3];
-    red = [command argumentAtIndex:4];
-    green = [command argumentAtIndex:5];
-    blue = [command argumentAtIndex:6];
-    
-    UIViewController *rootViewController = [[[[UIApplication sharedApplication] delegate] window] rootViewController];
-
-    [rootViewController.view addSubview:self.overlay];
-
-}
-
-- (void) hide:(CDVInvokedUrlCommand*)command {
-    [self hide];
-}
-
-- (void) hide {
-    if (_overlay) {
-        [self.indicator stopAnimating];
-        [self.indicator removeFromSuperview];
-        [self.messageView removeFromSuperview];
-        [self.overlay removeFromSuperview];
-        _indicator = nil;
-        _messageView = nil;
-        _overlay = nil;
-    }
-}
-
-#pragma mark - PRIVATE METHODS
-
 
 @end
-
-
